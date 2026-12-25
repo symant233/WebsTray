@@ -46,7 +46,6 @@ const options: Electron.BrowserWindowConstructorOptions = {
   frame: false,
   maximizable: false,
   fullscreenable: false,
-  ...(isMac && { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 12, y: 22 } }),
 };
 
 const createWindow = async (): Promise<BrowserWindow> => {
@@ -104,7 +103,6 @@ const createTrayWindow = async (
     ...(!isMac && { thickFrame: false }), // thickFrame is Windows-only
     ...options,
     show: false,
-    ...(isMac && { titleBarStyle: 'default' as const, frame: false }), // override hiddenInset for tray popups
   });
 
   await _loadApp(trayWindow, url);
