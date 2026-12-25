@@ -45,22 +45,76 @@ export const userAgent = isMac
 
 // macOS: menu bar at top, window appears below the tray icon
 // Windows: taskbar at bottom, window appears above the tray icon
+export function isValidMacTrayBounds(bounds: Electron.Rectangle): boolean {
+  if (bounds.width <= 0 || bounds.height <= 0) {
+    return false;
+  }
+  const display = screen.getDisplayNearestPoint({
+    x: bounds.x,
+    y: bounds.y,
+  });
+  return (
+    bounds.y >= display.bounds.y &&
+    bounds.y < display.bounds.y + 120
+  );
+}
+
+export async function waitForTrayBounds(
+  tray: Tray,
+  timeoutMs = 800,
+): Promise<void> {
+  if (!isMac) {
+    return;
+  }
+  const start = Date.now();
+  while (!isValidMacTrayBounds(tray.getBounds())) {
+    if (Date.now() - start >= timeoutMs) {
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}
+
 export const setTrayWindowPosition = (window: BrowserWindow, tray: Tray) => {
   const bounds = tray.getBounds();
   const winBounds = window.getBounds();
-  const screenBounds = screen.getPrimaryDisplay().bounds;
 
   if (isMac) {
+    if (!isValidMacTrayBounds(bounds)) {
+      const workArea = screen.getPrimaryDisplay().workArea;
+      const targetX = Math.max(
+        workArea.x + 10,
+        Math.floor(workArea.x + workArea.width - winBounds.width - 10),
+      );
+      const targetY = Math.floor(workArea.y + 4);
+      window.setPosition(targetX, targetY, false);
+      return;
+    }
+
+    const display = screen.getDisplayNearestPoint({
+      x: bounds.x,
+      y: bounds.y,
+    });
+    const workArea = display.workArea;
     let targetX = Math.floor(bounds.x - winBounds.width / 2 + bounds.width / 2);
-    const targetY = Math.floor(bounds.y + bounds.height + 4);
-    if (targetX + winBounds.width > screenBounds.width) {
-      targetX = screenBounds.width - winBounds.width - 10;
+    const minX = workArea.x + 10;
+    const maxX = Math.max(
+      minX,
+      workArea.x + workArea.width - winBounds.width - 10,
+    );
+    if (targetX > maxX) {
+      targetX = maxX;
     }
-    if (targetX < 0) {
-      targetX = 10;
+    if (targetX < minX) {
+      targetX = minX;
     }
+    const targetY = Math.max(
+      Math.floor(bounds.y + bounds.height + 4),
+      workArea.y + 4,
+    );
     window.setPosition(targetX, targetY, false);
   } else {
+    const screenBounds = screen.getPrimaryDisplay().bounds;
     if (bounds.x < 100) {
       bounds.x = screenBounds.width - winBounds.width / 2 - 50;
       bounds.y = screenBounds.height - 50;

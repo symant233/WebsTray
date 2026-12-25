@@ -6,6 +6,7 @@ import {
   isCursorInside,
   isMac,
   setTrayWindowPosition,
+  waitForTrayBounds,
 } from './helper';
 import ipcListener, { trayIpcListener } from './ipcListener';
 import { mainWindowBounds, trayWindowBounds } from './constant';
@@ -102,11 +103,11 @@ const createTrayWindow = async (
     hasShadow: false,
     ...(!isMac && { thickFrame: false }), // thickFrame is Windows-only
     ...options,
+    show: false,
     ...(isMac && { titleBarStyle: 'default' as const, frame: false }), // override hiddenInset for tray popups
   });
 
   await _loadApp(trayWindow, url);
-  setTrayWindowPosition(trayWindow, tray);
   const remover = trayIpcListener(url, tray);
   trayWindow.once('closed', () => {
     remover();
@@ -189,13 +190,20 @@ const createTrayWindow = async (
     if (
       !trayWindow.isAlwaysOnTop() &&
       !isCursorInside(screen.getCursorScreenPoint(), tray.getBounds())
-    )
+    ) {
       trayWindow.hide();
+    }
   });
 
   tray.setToolTip('WebsTray App');
 
   trayMapper.set(url, [trayWindow, tray]);
+
+  await waitForTrayBounds(tray);
+  setTrayWindowPosition(trayWindow, tray);
+  trayWindow.show();
+  setTrayWindowPosition(trayWindow, tray);
+
   return [trayWindow, tray];
 };
 
