@@ -1,7 +1,7 @@
 export function convertImageToDataURL(imageUrl: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'Anonymous'; // 允许跨域访问图片
+    img.crossOrigin = 'anonymous'; // 允许跨域访问图片
 
     img.onload = () => {
       const canvas = document.createElement('canvas');
